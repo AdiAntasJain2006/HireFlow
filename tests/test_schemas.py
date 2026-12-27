@@ -31,3 +31,14 @@ def test_valid_request():
 def test_bad_values(change):
     with pytest.raises(ValidationError):
         JobRequest(**(VALID | change))
+
+
+# VALID | change This is a Python dictionary merge operator, introduced in Python 3.9. If both dictionaries contain the same key, the value from the right-hand dictionary wins.
+
+
+# maximum experience below minimum should fail
+def test_wrong_experience_range():
+    data = VALID | {"min_experience": 5, "max_experience": 2}
+
+    with pytest.raises(ValidationError):
+        JobRequest(**data)

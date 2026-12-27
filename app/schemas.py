@@ -6,10 +6,10 @@ from typing import Annotated, Literal
 # ConfigDict: rules for a whole model
 # Field: rules for one value
 # model_validator: a check that compares several values
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-# a piece of text that cannot be empty
-Text = Annotated[str, Field(min_length=1)]
+# trim spaces first, then require at least one character
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 # what the recruiter fills in
