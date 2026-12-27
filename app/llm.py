@@ -1,3 +1,5 @@
+# try schema mode → rejected or badly shaped? → ask for plain JSON → validate → else LLMError
+
 # json turns a Python dictionary into JSON text
 import json
 

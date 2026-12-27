@@ -1,33 +1,40 @@
-# In this test file, we test the Settings class from app.config. We use pytest fixtures to clean the environment variables before each test, ensuring that tests run in isolation and do not depend on external state. We also check for validation errors when required fields are missing or invalid values are provided.
-
+# pytest runs our tests
 import pytest
+
+# ValidationError is what Pydantic raises for a wrong value
 from pydantic import ValidationError
 
+# the class we are testing
 from app.config import Settings
 
 
-# A fixture is a function that prepares the environment required by a test.
-# atouse = True means that this fixture will be automatically used by all tests in this module, without needing to explicitly include it as a parameter in each test function.
+# runs before every test and removes settings already on your computer
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
-    for name in ("LLM_PROVIDER", "GROQ_API_KEY", "GROQ_MODEL", "LLM_TIMEOUT_SECONDS"):
+    # monkeypatch changes things only for the duration of a test
+    for name in ["LLM_PROVIDER", "GROQ_API_KEY", "GROQ_MODEL", "LLM_TIMEOUT_SECONDS"]:
         monkeypatch.delenv(name, raising=False)
 
 
+# with nothing set, the app should work offline
 def test_default_is_offline():
-    assert Settings(_env_file=None).llm_provider == "offline"
+    settings = Settings(_env_file=None)  # don't read the real .env
+    assert settings.llm_provider == "offline"
 
 
+# choosing Groq without a key should fail
 def test_groq_requires_key():
     with pytest.raises(ValidationError):
         Settings(_env_file=None, llm_provider="groq")
 
 
+# the key should not show up when printed
 def test_key_is_masked():
     settings = Settings(_env_file=None, groq_api_key="fake-key")
     assert "fake-key" not in repr(settings)
 
 
+# a timeout of 0 makes no sense
 def test_timeout_must_be_positive():
     with pytest.raises(ValidationError):
         Settings(_env_file=None, llm_timeout_seconds=0)
