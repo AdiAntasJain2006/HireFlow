@@ -123,6 +123,38 @@ def delete_run(path: str, run_id: str) -> bool:
     return cursor.rowcount == 1
 
 
+# saves a draft; returns False if it is already approved
+def save_job(path: str, run_id: str, content_json: str) -> bool:
+    with connect(path) as conn:
+        cursor = conn.execute(
+            "INSERT INTO job_descriptions (run_id, content_json) VALUES (?, ?)"
+            " ON CONFLICT (run_id) DO UPDATE SET content_json = excluded.content_json"
+            " WHERE job_descriptions.approved_at IS NULL",
+            (run_id, content_json),
+        )
+    return cursor.rowcount == 1
+
+
+# approves only the exact text the recruiter saw
+def approve_job(path: str, run_id: str, content_json: str) -> bool:
+    with connect(path) as conn:
+        cursor = conn.execute(
+            "UPDATE job_descriptions SET approved_at = CURRENT_TIMESTAMP"
+            " WHERE run_id = ? AND content_json = ? AND approved_at IS NULL",
+            (run_id, content_json),
+        )
+    return cursor.rowcount == 1
+
+
+# returns the saved job description, or None
+def get_job(path: str, run_id: str) -> dict | None:
+    with connect(path) as conn:
+        row = conn.execute(
+            "SELECT * FROM job_descriptions WHERE run_id = ?", (run_id,)
+        ).fetchone()
+    return dict(row) if row else None
+
+
 # ============================================================
 # DATABASE RELATIONSHIPS & KEY DESIGN
 # ============================================================
