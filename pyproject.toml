@@ -1,3 +1,17 @@
+# new: project details, which uv needs
+[project]
+name = "hireflow"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "langchain-groq>=1.2.1",
+    "pydantic>=2,<3",
+    "pydantic-settings>=2,<3",
+    "pytest>=8",
+    "ruff>=0.17.8",
+]
+
+# old: keep this, it lets tests import app
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
