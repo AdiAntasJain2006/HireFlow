@@ -52,3 +52,10 @@ class ReviewIssue(BaseModel):
 # the full review result
 class JobReview(BaseModel):
     issues: list[ReviewIssue]
+
+
+# the result of reading one resume
+class ParsedResume(BaseModel):
+    filename: str
+    file_hash: str
+    text: str
