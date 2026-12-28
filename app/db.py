@@ -124,6 +124,7 @@ def delete_run(path: str, run_id: str) -> bool:
 
 
 # saves a draft; returns False if it is already approved
+# Save or update a JD draft.
 def save_job(path: str, run_id: str, content_json: str) -> bool:
     with connect(path) as conn:
         cursor = conn.execute(
@@ -136,6 +137,7 @@ def save_job(path: str, run_id: str, content_json: str) -> bool:
 
 
 # approves only the exact text the recruiter saw
+# Approve the exact version of the JD reviewed by the recruiter.
 def approve_job(path: str, run_id: str, content_json: str) -> bool:
     with connect(path) as conn:
         cursor = conn.execute(
@@ -147,6 +149,7 @@ def approve_job(path: str, run_id: str, content_json: str) -> bool:
 
 
 # returns the saved job description, or None
+# Retrieve the saved JD from the database.
 def get_job(path: str, run_id: str) -> dict | None:
     with connect(path) as conn:
         row = conn.execute(
