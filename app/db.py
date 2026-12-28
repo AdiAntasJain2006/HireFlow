@@ -10,6 +10,9 @@ from contextlib import contextmanager
 # uuid4 creates a random unique ID
 from uuid import uuid4
 
+# the parsed resume we want to save
+from app.schemas import ParsedResume
+
 # all table definitions live here, and only here
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
@@ -156,6 +159,30 @@ def get_job(path: str, run_id: str) -> dict | None:
             "SELECT * FROM job_descriptions WHERE run_id = ?", (run_id,)
         ).fetchone()
     return dict(row) if row else None
+
+
+# saves a resume; returns None if this run already has the same file
+def add_candidate(path: str, run_id: str, resume: ParsedResume) -> str | None:
+    candidate_id = uuid4().hex
+    with connect(path) as conn:
+        cursor = conn.execute(
+            "INSERT INTO candidates (id, run_id, filename, file_hash, resume_text)"
+            " VALUES (?, ?, ?, ?, ?)"
+            " ON CONFLICT (run_id, file_hash) DO NOTHING",
+            (candidate_id, run_id, resume.filename, resume.file_hash, resume.text),
+        )
+    return candidate_id if cursor.rowcount == 1 else None
+
+
+# lists the candidates of a run, without the resume text
+def list_candidates(path: str, run_id: str) -> list[dict]:
+    with connect(path) as conn:
+        rows = conn.execute(
+            "SELECT id, filename, status FROM candidates"
+            " WHERE run_id = ? ORDER BY rowid",
+            (run_id,),
+        ).fetchall()
+    return [dict(row) for row in rows]
 
 
 # ============================================================
