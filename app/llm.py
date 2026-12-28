@@ -1,5 +1,3 @@
-# try schema mode → rejected or badly shaped? → ask for plain JSON → validate → else LLMError
-
 # json turns a Python dictionary into JSON text
 import json
 
@@ -9,14 +7,26 @@ import logging
 # TypeVar lets the return type match the schema we pass in
 from typing import TypeVar
 
+# httpx raises network errors and timeouts
+import httpx
+
 # the two Groq errors: any API problem, and a rejected request
 from groq import APIError, BadRequestError
 
 # LangChain raises this when a reply doesn't match the schema
 from langchain_core.exceptions import OutputParserException
 
+# BaseChatModel is the parent class of all chat models
+from langchain_core.language_models import BaseChatModel
+
 # ChatGroq is LangChain's class for talking to Groq models
 from langchain_groq import ChatGroq
+
+# ChatOllama talks to a model running on your own computer
+from langchain_ollama import ChatOllama
+
+# the error Ollama's server sends back
+from ollama import ResponseError
 
 # BaseModel is used in type hints; ValidationError means bad data
 from pydantic import BaseModel, ValidationError
@@ -34,7 +44,7 @@ class LLMError(Exception):
 
 
 # builds the chat model; returns None when we work offline
-def get_chat_model(settings: Settings) -> ChatGroq | None:
+def get_chat_model(settings: Settings) -> BaseChatModel | None:
     if settings.llm_provider == "offline":
         return None
 
@@ -47,7 +57,12 @@ def get_chat_model(settings: Settings) -> ChatGroq | None:
             max_retries=2,  # retry short-lived failures
         )
 
-    raise ValueError("Ollama support is not added yet")
+    return ChatOllama(
+        model=settings.ollama_model,
+        base_url=settings.ollama_base_url,
+        temperature=0,
+        client_kwargs={"timeout": settings.llm_timeout_seconds},
+    )
 
 
 # cuts out the part from the first { to the last }
@@ -61,7 +76,7 @@ def extract_json(text: str) -> str:
 
 
 # asks the model and returns a checked object of the given schema
-def ask_structured(model: ChatGroq, prompt: str, schema: type[T]) -> T:
+def ask_structured(model: BaseChatModel, prompt: str, schema: type[T]) -> T:
     try:
         # first choice: let the provider follow the schema
         try:
@@ -81,6 +96,6 @@ def ask_structured(model: ChatGroq, prompt: str, schema: type[T]) -> T:
         raise LLMError("The model reply did not match the schema") from error
     except APIError as error:
         # wrong key, rate limit, network problem and so on
-        raise LLMError(f"Groq request failed: {type(error).__name__}") from error
-
-    # schema can be any Pydantic model, including our own Text and Candidate models
+        raise LLMError(f"LLM request failed: {type(error).__name__}") from error
+    except (ResponseError, ConnectionError, httpx.HTTPError) as error:
+        raise LLMError(f"Ollama request failed: {type(error).__name__}") from error

@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     llm_provider: Literal["offline", "groq", "ollama"] = "offline"
     groq_api_key: SecretStr | None = None
     groq_model: str | None = None
+    ollama_model: str | None = None
+    ollama_base_url: str = "http://localhost:11434"
     llm_timeout_seconds: float = Field(default=30, gt=0, le=120)
 
     # if we choose Groq, the key and model name must be present
@@ -31,6 +33,10 @@ class Settings(BaseSettings):
 
         if self.llm_provider == "groq" and missing:
             raise ValueError("Groq needs GROQ_API_KEY and GROQ_MODEL")
+
+        if self.llm_provider == "ollama" and not self.ollama_model:
+            raise ValueError("Ollama needs OLLAMA_MODEL")
+
         return self
 
 
